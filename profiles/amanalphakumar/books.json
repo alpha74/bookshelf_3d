@@ -3763,5 +3763,83 @@
     "width": 150,
     "height": 260
   }
-}
+ },
+{
+  "id": "book198",
+  "title": "Prema",
+  "author": "Munshi Premchand",
+  "isbn": "9389225213",
+  "tags": [
+    "fiction"
+  ],
+  "date_added": "2026-12-06 11:36",
+  "pages": 197,
+  "rating": 4,
+  "description": "Written in pre-independence era India",
+  "color": "#f5ec00",
+  "dimensions": {
+    "width": 160,
+    "height": 250
+  }
+ },
+{
+  "id": "book199",
+  "title": "Surely You're Joking, Mr. Feynman",
+  "author": "Richard Phillips Feynman, Ralph Leighton",
+  "isbn": "0553256491",
+  "tags": [
+    "memoir",
+    "autobiography",
+    "non-fiction",
+    "good-read"
+  ],
+  "date_added": "2026-12-21 21:15",
+  "pages": 352,
+  "rating": 4,
+  "description": "Written in a casual and fun way, which makes it easy to read.\nTalks about his life experiences and philosophy: treated all of life from quantum physics and safe-cracking to bongos and romance as a hands on puzzle to be solved by himself.",
+  "color": "#aaaaaa",
+  "dimensions": {
+    "width": 160,
+    "height": 250
+  }
+ },
+ {
+  "id": "book200",
+  "title": "Lord of the Flies",
+  "author": "William Golding",
+  "isbn": "0571245897",
+  "tags": [
+    "fiction",
+    "dystopian",
+    "psychology"
+  ],
+  "date_added": "2026-12-26 00:15",
+  "pages": 243,
+  "rating": 4,
+  "description": "Golding, a school teacher wrote this after his experience serving in WW2. A heavy use of allegory, it shows how easily human beings can abandon civilisation and turn to cruelty when social rules disappear.",
+  "color": "#c4bc00",
+  "dimensions": {
+    "width": 160,
+    "height": 290
+  }
+ },
+ {
+  "id": "book201",
+  "title": "October Junction",
+  "author": "Divya Prakash Dubey",
+  "isbn": "9789387464407",
+  "tags": [
+    "fiction",
+    "philosophy"
+  ],
+  "date_added": "2026-12-28 01:30",
+  "pages": 150,
+  "rating": 4,
+  "description": "Starts on a very promising and hopeful tone, but leaves you wrecked in the end",
+  "color": "#f5ec00",
+  "dimensions": {
+    "width": 160,
+    "height": 240
+  }
+},
 ]
