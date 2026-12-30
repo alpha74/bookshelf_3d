@@ -2454,6 +2454,75 @@ main {
     font-family: 'Inter', system-ui, sans-serif;
 }
 
+.stats-chart-wrap {
+    position: relative;
+}
+
+.stats-chart-guide {
+    stroke: var(--accent-color);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.stats-chart-dot.active {
+    fill: var(--accent-color);
+    stroke: var(--bg-color);
+    stroke-width: 2;
+}
+
+.stats-chart-hit {
+    fill: transparent;
+    cursor: pointer;
+}
+
+.stats-tooltip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    min-width: 170px;
+    max-width: 270px;
+    padding: 0.65rem 0.85rem;
+    border-radius: 10px;
+    background: var(--bg-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-soft);
+    box-shadow: 0 10px 28px var(--card-shadow);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    pointer-events: none;
+    z-index: 30;
+}
+
+.stats-tooltip.hidden {
+    display: none;
+}
+
+.stats-tooltip-header {
+    font-weight: 600;
+    color: var(--accent-color);
+    margin-bottom: 0.35rem;
+}
+
+.stats-tooltip-list {
+    margin: 0;
+    padding-left: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    color: var(--text-color);
+}
+
+.stats-tooltip-list li {
+    word-break: break-word;
+}
+
+.stats-tooltip-empty {
+    color: var(--text-muted);
+    font-style: italic;
+}
+
 @media (max-width: 560px) {
     .stats-view {
         padding: 0.25rem 1.25rem 3rem;

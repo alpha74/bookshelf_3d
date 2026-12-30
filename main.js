@@ -253,6 +253,7 @@ const statsTotalScopeEl = document.getElementById('stats-total-scope');
 const statsMonthTitleEl = document.getElementById('stats-month-title');
 const statsYearChartEl = document.getElementById('stats-year-chart');
 const statsMonthChartEl = document.getElementById('stats-month-chart');
+const statsMonthTooltipEl = document.getElementById('stats-month-tooltip');
 
 let statsOpen = false;
 
@@ -1781,6 +1782,7 @@ function svgEl(tag) {
 
 function buildStatsData() {
     const byYear = {};
+    const byYearTitles = {};
     for (const book of allBooks) {
         const raw = book.date_added || '';
         const match = raw.match(/^(\d{4})-(\d{2})/);
@@ -1788,12 +1790,16 @@ function buildStatsData() {
         const year = match[1];
         const monthIdx = parseInt(match[2], 10) - 1;
         if (monthIdx < 0 || monthIdx > 11) continue;
-        if (!byYear[year]) byYear[year] = new Array(12).fill(0);
+        if (!byYear[year]) {
+            byYear[year] = new Array(12).fill(0);
+            byYearTitles[year] = Array.from({ length: 12 }, () => []);
+        }
         byYear[year][monthIdx] += 1;
+        byYearTitles[year][monthIdx].push(book.title || 'Untitled');
     }
     const years = Object.keys(byYear).sort();
     const yearCounts = years.map(y => byYear[y].reduce((sum, n) => sum + n, 0));
-    return { years, yearCounts, byYear };
+    return { years, yearCounts, byYear, byYearTitles };
 }
 
 function buildSmoothPath(pts) {
@@ -1903,6 +1909,17 @@ function renderStatsLineChart(svg, labels, values, opts) {
         svg.appendChild(line);
     }
 
+    const dots = [];
+    let guideLine = null;
+    if (opts.tooltipEl) {
+        guideLine = svgEl('line');
+        guideLine.setAttribute('class', 'stats-chart-guide');
+        guideLine.setAttribute('y1', pad.t);
+        guideLine.setAttribute('y2', baseline);
+        guideLine.style.display = 'none';
+        svg.appendChild(guideLine);
+    }
+
     pts.forEach((p, i) => {
         const dot = svgEl('circle');
         dot.setAttribute('class', 'stats-chart-dot');
@@ -1910,6 +1927,7 @@ function renderStatsLineChart(svg, labels, values, opts) {
         dot.setAttribute('cy', p[1]);
         dot.setAttribute('r', opts.dotR || 4.5);
         svg.appendChild(dot);
+        dots.push(dot);
 
         if (opts.showValues) {
             const valLabel = svgEl('text');
@@ -1930,18 +1948,103 @@ function renderStatsLineChart(svg, labels, values, opts) {
         axisLabel.textContent = labels[i];
         svg.appendChild(axisLabel);
     });
+
+    if (opts.tooltipEl && opts.tooltipItems) {
+        const tooltipEl = opts.tooltipEl;
+        tooltipEl.classList.add('hidden');
+        const stepX = n > 1 ? innerW / (n - 1) : innerW;
+
+        const hideTooltip = () => {
+            tooltipEl.classList.add('hidden');
+            if (guideLine) guideLine.style.display = 'none';
+            dots.forEach(d => d.classList.remove('active'));
+        };
+
+        const showTooltip = (idx) => {
+            const item = opts.tooltipItems[idx];
+            if (!item) return;
+
+            dots.forEach((d, j) => d.classList.toggle('active', j === idx));
+            if (guideLine) {
+                guideLine.setAttribute('x1', pts[idx][0]);
+                guideLine.setAttribute('x2', pts[idx][0]);
+                guideLine.style.display = '';
+            }
+
+            tooltipEl.innerHTML = '';
+            const header = document.createElement('div');
+            header.className = 'stats-tooltip-header';
+            header.textContent = `${item.label}: ${item.count}`;
+            tooltipEl.appendChild(header);
+
+            if (item.titles.length) {
+                const ul = document.createElement('ul');
+                ul.className = 'stats-tooltip-list';
+                item.titles.forEach(title => {
+                    const li = document.createElement('li');
+                    li.textContent = title;
+                    ul.appendChild(li);
+                });
+                tooltipEl.appendChild(ul);
+            } else {
+                const empty = document.createElement('div');
+                empty.className = 'stats-tooltip-empty';
+                empty.textContent = 'No books read';
+                tooltipEl.appendChild(empty);
+            }
+
+            tooltipEl.classList.remove('hidden');
+
+            const rect = svg.getBoundingClientRect();
+            const px = (pts[idx][0] / w) * rect.width;
+            const py = (pts[idx][1] / h) * rect.height;
+            const tipW = tooltipEl.offsetWidth;
+            const tipH = tooltipEl.offsetHeight;
+            const gap = 12;
+
+            let left = px + gap;
+            if (left + tipW > rect.width - 6) {
+                left = Math.max(6, px - tipW - gap);
+            }
+            let top = py - tipH / 2;
+            if (top < 6) top = 6;
+            if (top + tipH > rect.height - 6) {
+                top = Math.max(6, rect.height - tipH - 6);
+            }
+
+            tooltipEl.style.left = `${left}px`;
+            tooltipEl.style.top = `${top}px`;
+        };
+
+        pts.forEach((p, i) => {
+            const hit = svgEl('rect');
+            hit.setAttribute('class', 'stats-chart-hit');
+            hit.setAttribute('x', Math.max(pad.l, p[0] - stepX / 2));
+            hit.setAttribute('y', pad.t);
+            hit.setAttribute('width', Math.min(stepX, w - pad.r - Math.max(pad.l, p[0] - stepX / 2)));
+            hit.setAttribute('height', innerH);
+            hit.setAttribute('tabindex', '0');
+            hit.setAttribute('aria-label', `${opts.tooltipItems[i].label}: ${opts.tooltipItems[i].count} books`);
+            hit.addEventListener('mouseenter', () => showTooltip(i));
+            hit.addEventListener('focus', () => showTooltip(i));
+            hit.addEventListener('blur', hideTooltip);
+            svg.appendChild(hit);
+        });
+
+        svg.onmouseleave = hideTooltip;
+    }
 }
 
 function getMonthSeries(data, selectedYear) {
-    const { years, yearCounts, byYear } = data;
+    const { years, yearCounts, byYear, byYearTitles } = data;
     if (!years.length) {
-        return { labels: [], values: [], title: 'Books per month', every: 1, scope: '', total: 0 };
+        return { labels: [], values: [], tooltipItems: [], title: 'Books per month', every: 1, scope: '', total: 0 };
     }
 
     if (selectedYear === 'all') {
         const raw = [];
         years.forEach(y => {
-            byYear[y].forEach((count, m) => raw.push({ y, m, count }));
+            byYear[y].forEach((count, m) => raw.push({ y, m, count, titles: byYearTitles[y][m] }));
         });
         const firstNonZero = raw.findIndex(r => r.count > 0);
         let lastNonZero = raw.length - 1;
@@ -1949,13 +2052,19 @@ function getMonthSeries(data, selectedYear) {
         const trimmed = firstNonZero === -1 ? [] : raw.slice(firstNonZero, lastNonZero + 1);
         const labels = trimmed.map((r, idx) => MONTH_ABBR[r.m] + (r.m === 0 || idx === 0 ? ` ${r.y}` : ''));
         const values = trimmed.map(r => r.count);
+        const tooltipItems = trimmed.map(r => ({
+            label: `${MONTH_ABBR[r.m]} ${r.y}`,
+            count: r.count,
+            titles: r.titles
+        }));
         const total = yearCounts.reduce((a, b) => a + b, 0);
         const scope = years.length > 1 ? `across ${years[0]}–${years[years.length - 1]}` : `in ${years[0]}`;
         const every = values.length > 24 ? 3 : values.length > 12 ? 2 : 1;
-        return { labels, values, title: 'Books per month', every, scope, total };
+        return { labels, values, tooltipItems, title: 'Books per month', every, scope, total };
     }
 
     const months = byYear[selectedYear] || new Array(12).fill(0);
+    const monthTitles = byYearTitles[selectedYear] || Array.from({ length: 12 }, () => []);
     const firstNonZero = months.findIndex(c => c > 0);
     let lastNonZero = 11;
     while (lastNonZero > firstNonZero && months[lastNonZero] === 0) lastNonZero--;
@@ -1964,14 +2073,21 @@ function getMonthSeries(data, selectedYear) {
 
     const labels = [];
     const values = [];
+    const tooltipItems = [];
     for (let m = start; m <= end; m++) {
         labels.push(MONTH_ABBR[m]);
         values.push(months[m]);
+        tooltipItems.push({
+            label: MONTH_ABBR[m],
+            count: months[m],
+            titles: monthTitles[m]
+        });
     }
     const total = months.reduce((a, b) => a + b, 0);
     return {
         labels,
         values,
+        tooltipItems,
         title: `Books per month in ${selectedYear}`,
         every: 1,
         scope: `in ${selectedYear}`,
@@ -2012,7 +2128,9 @@ function renderStats() {
         height: 240,
         showValues: series.values.length <= 12,
         labelEvery: series.every,
-        dotR: series.values.length > 12 ? 3.5 : 4.5
+        dotR: series.values.length > 12 ? 3.5 : 4.5,
+        tooltipEl: statsMonthTooltipEl,
+        tooltipItems: series.tooltipItems
     });
 }
 
