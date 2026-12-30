@@ -244,6 +244,17 @@ const inspectPrevBtn = document.getElementById('inspect-prev');
 const inspectNextBtn = document.getElementById('inspect-next');
 const bookInfoLeftEl = document.getElementById('book-info-left');
 const bookInfoRightEl = document.getElementById('book-info-right');
+const statsToggleBtn = document.getElementById('stats-toggle');
+const statsViewEl = document.getElementById('stats-view');
+const statsBackBtn = document.getElementById('stats-back-btn');
+const statsYearSelect = document.getElementById('stats-year-select');
+const statsTotalValueEl = document.getElementById('stats-total-value');
+const statsTotalScopeEl = document.getElementById('stats-total-scope');
+const statsMonthTitleEl = document.getElementById('stats-month-title');
+const statsYearChartEl = document.getElementById('stats-year-chart');
+const statsMonthChartEl = document.getElementById('stats-month-chart');
+
+let statsOpen = false;
 
 applyTimelineUI();
 
@@ -1762,5 +1773,269 @@ function updatePageVisibility() {
         }
     });
 }
+
+// ---------- Reading stats view ----------
+function svgEl(tag) {
+    return document.createElementNS('http://www.w3.org/2000/svg', tag);
+}
+
+function buildStatsData() {
+    const byYear = {};
+    for (const book of allBooks) {
+        const raw = book.date_added || '';
+        const match = raw.match(/^(\d{4})-(\d{2})/);
+        if (!match) continue;
+        const year = match[1];
+        const monthIdx = parseInt(match[2], 10) - 1;
+        if (monthIdx < 0 || monthIdx > 11) continue;
+        if (!byYear[year]) byYear[year] = new Array(12).fill(0);
+        byYear[year][monthIdx] += 1;
+    }
+    const years = Object.keys(byYear).sort();
+    const yearCounts = years.map(y => byYear[y].reduce((sum, n) => sum + n, 0));
+    return { years, yearCounts, byYear };
+}
+
+function buildSmoothPath(pts) {
+    const n = pts.length;
+    if (n === 0) return '';
+    if (n === 1) return `M ${pts[0][0]} ${pts[0][1]}`;
+    if (n === 2) return `M ${pts[0][0]} ${pts[0][1]} L ${pts[1][0]} ${pts[1][1]}`;
+
+    const dx = [];
+    const slopes = [];
+    for (let i = 0; i < n - 1; i++) {
+        dx[i] = pts[i + 1][0] - pts[i][0];
+        slopes[i] = (pts[i + 1][1] - pts[i][1]) / dx[i];
+    }
+
+    const tangents = [slopes[0]];
+    for (let i = 1; i < n - 1; i++) {
+        tangents[i] = slopes[i - 1] * slopes[i] <= 0 ? 0 : (slopes[i - 1] + slopes[i]) / 2;
+    }
+    tangents[n - 1] = slopes[n - 2];
+
+    for (let i = 0; i < n - 1; i++) {
+        if (slopes[i] === 0) {
+            tangents[i] = 0;
+            tangents[i + 1] = 0;
+        } else {
+            const a = tangents[i] / slopes[i];
+            const b = tangents[i + 1] / slopes[i];
+            const mag = a * a + b * b;
+            if (mag > 9) {
+                const tau = 3 / Math.sqrt(mag);
+                tangents[i] = tau * a * slopes[i];
+                tangents[i + 1] = tau * b * slopes[i];
+            }
+        }
+    }
+
+    let d = `M ${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 0; i < n - 1; i++) {
+        const step = dx[i] / 3;
+        d += ` C ${pts[i][0] + step} ${pts[i][1] + tangents[i] * step}`
+            + ` ${pts[i + 1][0] - step} ${pts[i + 1][1] - tangents[i + 1] * step}`
+            + ` ${pts[i + 1][0]} ${pts[i + 1][1]}`;
+    }
+    return d;
+}
+
+function renderStatsLineChart(svg, labels, values, opts) {
+    svg.innerHTML = '';
+    const w = 640;
+    const h = opts.height || 220;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+    if (!values.length) {
+        const empty = svgEl('text');
+        empty.setAttribute('class', 'stats-chart-empty');
+        empty.setAttribute('x', w / 2);
+        empty.setAttribute('y', h / 2);
+        empty.setAttribute('text-anchor', 'middle');
+        empty.textContent = 'No dated books in this library yet.';
+        svg.appendChild(empty);
+        return;
+    }
+
+    const pad = { l: 42, r: 20, t: 24, b: 36 };
+    const innerW = w - pad.l - pad.r;
+    const innerH = h - pad.t - pad.b;
+    const maxVal = Math.max(1, ...values);
+    const niceMax = Math.ceil(maxVal / 5) * 5 || 5;
+    const n = values.length;
+    const xAt = i => pad.l + (n === 1 ? innerW / 2 : (i * innerW) / (n - 1));
+    const yAt = v => pad.t + innerH - (v / niceMax) * innerH;
+    const baseline = yAt(0);
+
+    for (let t = 0; t <= 4; t++) {
+        const val = (niceMax * t) / 4;
+        const y = yAt(val);
+        const grid = svgEl('line');
+        grid.setAttribute('class', 'stats-chart-grid');
+        grid.setAttribute('x1', pad.l);
+        grid.setAttribute('x2', w - pad.r);
+        grid.setAttribute('y1', y);
+        grid.setAttribute('y2', y);
+        svg.appendChild(grid);
+
+        const tick = svgEl('text');
+        tick.setAttribute('class', 'stats-chart-tick');
+        tick.setAttribute('x', pad.l - 8);
+        tick.setAttribute('y', y + 4);
+        tick.setAttribute('text-anchor', 'end');
+        tick.textContent = String(Math.round(val));
+        svg.appendChild(tick);
+    }
+
+    const pts = values.map((v, i) => [xAt(i), yAt(v)]);
+    const curve = buildSmoothPath(pts);
+
+    if (pts.length > 1) {
+        const area = svgEl('path');
+        area.setAttribute('class', 'stats-chart-area');
+        area.setAttribute('d', `${curve} L ${pts[pts.length - 1][0]} ${baseline} L ${pts[0][0]} ${baseline} Z`);
+        svg.appendChild(area);
+
+        const line = svgEl('path');
+        line.setAttribute('class', 'stats-chart-line');
+        line.setAttribute('d', curve);
+        svg.appendChild(line);
+    }
+
+    pts.forEach((p, i) => {
+        const dot = svgEl('circle');
+        dot.setAttribute('class', 'stats-chart-dot');
+        dot.setAttribute('cx', p[0]);
+        dot.setAttribute('cy', p[1]);
+        dot.setAttribute('r', opts.dotR || 4.5);
+        svg.appendChild(dot);
+
+        if (opts.showValues) {
+            const valLabel = svgEl('text');
+            valLabel.setAttribute('class', 'stats-chart-value');
+            valLabel.setAttribute('x', p[0]);
+            valLabel.setAttribute('y', p[1] - 10);
+            valLabel.setAttribute('text-anchor', 'middle');
+            valLabel.textContent = String(values[i]);
+            svg.appendChild(valLabel);
+        }
+
+        if (opts.labelEvery && i % opts.labelEvery !== 0 && i !== n - 1) return;
+        const axisLabel = svgEl('text');
+        axisLabel.setAttribute('class', 'stats-chart-axis');
+        axisLabel.setAttribute('x', p[0]);
+        axisLabel.setAttribute('y', h - 12);
+        axisLabel.setAttribute('text-anchor', 'middle');
+        axisLabel.textContent = labels[i];
+        svg.appendChild(axisLabel);
+    });
+}
+
+function getMonthSeries(data, selectedYear) {
+    const { years, yearCounts, byYear } = data;
+    if (!years.length) {
+        return { labels: [], values: [], title: 'Books per month', every: 1, scope: '', total: 0 };
+    }
+
+    if (selectedYear === 'all') {
+        const raw = [];
+        years.forEach(y => {
+            byYear[y].forEach((count, m) => raw.push({ y, m, count }));
+        });
+        const firstNonZero = raw.findIndex(r => r.count > 0);
+        let lastNonZero = raw.length - 1;
+        while (lastNonZero > firstNonZero && raw[lastNonZero].count === 0) lastNonZero--;
+        const trimmed = firstNonZero === -1 ? [] : raw.slice(firstNonZero, lastNonZero + 1);
+        const labels = trimmed.map((r, idx) => MONTH_ABBR[r.m] + (r.m === 0 || idx === 0 ? ` ${r.y}` : ''));
+        const values = trimmed.map(r => r.count);
+        const total = yearCounts.reduce((a, b) => a + b, 0);
+        const scope = years.length > 1 ? `across ${years[0]}–${years[years.length - 1]}` : `in ${years[0]}`;
+        const every = values.length > 24 ? 3 : values.length > 12 ? 2 : 1;
+        return { labels, values, title: 'Books per month', every, scope, total };
+    }
+
+    const months = byYear[selectedYear] || new Array(12).fill(0);
+    const firstNonZero = months.findIndex(c => c > 0);
+    let lastNonZero = 11;
+    while (lastNonZero > firstNonZero && months[lastNonZero] === 0) lastNonZero--;
+    const start = firstNonZero === -1 ? 0 : firstNonZero;
+    const end = firstNonZero === -1 ? 11 : lastNonZero;
+
+    const labels = [];
+    const values = [];
+    for (let m = start; m <= end; m++) {
+        labels.push(MONTH_ABBR[m]);
+        values.push(months[m]);
+    }
+    const total = months.reduce((a, b) => a + b, 0);
+    return {
+        labels,
+        values,
+        title: `Books per month in ${selectedYear}`,
+        every: 1,
+        scope: `in ${selectedYear}`,
+        total
+    };
+}
+
+function populateStatsYears(years) {
+    const prev = statsYearSelect.value || 'all';
+    statsYearSelect.innerHTML = '<option value="all">All</option>';
+    years.forEach(y => {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        statsYearSelect.appendChild(opt);
+    });
+    statsYearSelect.value = (prev === 'all' || years.includes(prev)) ? prev : 'all';
+}
+
+function renderStats() {
+    const data = buildStatsData();
+    populateStatsYears(data.years);
+    const selectedYear = statsYearSelect.value;
+    const series = getMonthSeries(data, selectedYear);
+
+    statsTotalValueEl.textContent = String(series.total);
+    statsTotalScopeEl.textContent = series.scope;
+    statsMonthTitleEl.textContent = series.title;
+
+    renderStatsLineChart(statsYearChartEl, data.years, data.yearCounts, {
+        height: 220,
+        showValues: true,
+        labelEvery: 1,
+        dotR: 5
+    });
+
+    renderStatsLineChart(statsMonthChartEl, series.labels, series.values, {
+        height: 240,
+        showValues: series.values.length <= 12,
+        labelEvery: series.every,
+        dotR: series.values.length > 12 ? 3.5 : 4.5
+    });
+}
+
+function setStatsOpen(open) {
+    statsOpen = open;
+    statsViewEl.classList.toggle('hidden', !open);
+    bookshelfContainerEl.classList.toggle('hidden', open);
+    tagsNavEl.classList.toggle('hidden', open);
+    statsToggleBtn.classList.toggle('active', open);
+    statsToggleBtn.setAttribute('aria-pressed', String(open));
+    if (open) {
+        renderStats();
+    }
+}
+
+statsToggleBtn.addEventListener('click', () => setStatsOpen(!statsOpen));
+statsBackBtn.addEventListener('click', () => setStatsOpen(false));
+statsYearSelect.addEventListener('change', () => renderStats());
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && statsOpen && overlayEl.classList.contains('hidden')) {
+        setStatsOpen(false);
+    }
+});
 
 init();

@@ -2238,3 +2238,197 @@ main {
     color: var(--text-muted);
     opacity: 0.5;
 }
+
+/* ---------- Reading stats view ---------- */
+.stats-view {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0.5rem 1.5rem 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.stats-top-bar {
+    display: flex;
+    align-items: center;
+}
+
+.stats-back-btn {
+    font-size: 0.88rem;
+}
+
+.stats-header-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem;
+}
+
+.stats-title {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 1.85rem;
+    margin-bottom: 0.35rem;
+    color: var(--text-color);
+}
+
+.stats-subtitle {
+    color: var(--text-muted);
+    font-size: 0.94rem;
+}
+
+.stats-select-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 136px;
+}
+
+.stats-select-label {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+}
+
+.stats-select {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    border: 1px solid var(--border-soft);
+    background-color: var(--tag-bg);
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5 L6 6.5 L11 1.5' fill='none' stroke='%239195a3' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    color: var(--text-color);
+    border-radius: 999px;
+    padding: 0.55rem 2.25rem 0.55rem 1rem;
+    font-family: inherit;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.stats-select:hover {
+    background-color: var(--tag-hover);
+}
+
+.stats-select:focus {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+.stats-select option {
+    background: var(--bg-color);
+    color: var(--text-color);
+}
+
+.stats-total {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.stats-total-label {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+.stats-total-value {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 2.5rem;
+    line-height: 1.1;
+    color: var(--text-color);
+}
+
+.stats-total-scope {
+    color: var(--text-muted);
+    font-size: 0.86rem;
+}
+
+.stats-chart-block {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.stats-chart-title {
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.stats-chart {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: var(--tag-bg);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+}
+
+.stats-chart-grid {
+    stroke: var(--border-soft);
+    stroke-width: 1;
+}
+
+.stats-chart-tick,
+.stats-chart-axis {
+    fill: var(--text-muted);
+    font-size: 11px;
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+.stats-chart-area {
+    fill: var(--accent-color);
+    fill-opacity: 0.14;
+}
+
+.stats-chart-line {
+    fill: none;
+    stroke: var(--accent-color);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.stats-chart-dot {
+    fill: var(--bg-color);
+    stroke: var(--accent-color);
+    stroke-width: 2.2;
+}
+
+.stats-chart-value {
+    fill: var(--text-color);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+.stats-chart-empty {
+    fill: var(--text-muted);
+    font-size: 13px;
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+@media (max-width: 560px) {
+    .stats-view {
+        padding: 0.25rem 1.25rem 3rem;
+    }
+
+    .stats-header-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .stats-select-wrap {
+        width: 100%;
+    }
+
+    .stats-total-value {
+        font-size: 2.1rem;
+    }
+}

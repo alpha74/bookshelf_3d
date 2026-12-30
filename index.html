@@ -57,6 +57,13 @@
                         <line x1="16.5" y1="16.5" x2="21" y2="21"/>
                     </svg>
                 </a>
+                <button id="stats-toggle" class="icon-btn" title="Reading stats" aria-label="Reading stats" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19V5"/>
+                        <path d="M4 19h16"/>
+                        <path d="M7 15l4-5 3 3 5-7"/>
+                    </svg>
+                </button>
                 <div class="layout-control" id="layout-control">
                     <button id="layout-toggle" class="icon-btn" title="Change shelf layout" aria-expanded="false">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
@@ -124,6 +131,41 @@
 
             <button class="shelf-nav shelf-nav-right hidden" id="shelf-next" aria-label="Scroll shelf right">&#8250;</button>
         </div>
+
+        <section class="stats-view hidden" id="stats-view" aria-label="Reading stats">
+            <div class="stats-top-bar">
+                <button type="button" class="control-btn stats-back-btn" id="stats-back-btn">&larr; Back to Library</button>
+            </div>
+
+            <div class="stats-header-row">
+                <div>
+                    <h2 class="stats-title">Reading stats</h2>
+                    <p class="stats-subtitle">Books added to this library, by year and month.</p>
+                </div>
+                <label class="stats-select-wrap" for="stats-year-select">
+                    <span class="stats-select-label">Year</span>
+                    <select id="stats-year-select" class="stats-select" aria-label="Filter by year">
+                        <option value="all" selected>All</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="stats-total">
+                <div class="stats-total-label">Total read</div>
+                <div class="stats-total-value" id="stats-total-value">0</div>
+                <div class="stats-total-scope" id="stats-total-scope"></div>
+            </div>
+
+            <figure class="stats-chart-block">
+                <figcaption class="stats-chart-title">Books per year</figcaption>
+                <svg class="stats-chart" id="stats-year-chart" viewBox="0 0 640 220" role="img" aria-label="Curved line chart of books added each year"></svg>
+            </figure>
+
+            <figure class="stats-chart-block">
+                <figcaption class="stats-chart-title" id="stats-month-title">Books per month</figcaption>
+                <svg class="stats-chart" id="stats-month-chart" viewBox="0 0 640 240" role="img" aria-label="Curved line chart of books added each month"></svg>
+            </figure>
+        </section>
 
         <!-- Shown instead of the shelf when the /<folder> or /gh/<user> in the
              URL doesn't have its own data (see loadBooks in main.js). -->
