@@ -133,6 +133,7 @@ header {
 }
 
 .icon-btn {
+    position: relative;
     background: var(--tag-bg);
     border: 1px solid var(--border-soft);
     color: var(--text-color);
@@ -146,6 +147,39 @@ header {
     justify-content: center;
     transition: all 0.3s ease;
     text-decoration: none;
+}
+
+.icon-btn[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-4px);
+    padding: 0.32rem 0.6rem;
+    border-radius: 6px;
+    background: var(--bg-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-soft);
+    box-shadow: 0 6px 18px var(--card-shadow);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 0.74rem;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+    z-index: 40;
+}
+
+.icon-btn[data-tooltip]:hover::after,
+.icon-btn[data-tooltip]:focus-visible::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.icon-btn[data-tooltip][aria-expanded="true"]::after {
+    opacity: 0;
 }
 
 .icon-btn:hover {
@@ -2240,6 +2274,12 @@ main {
 }
 
 /* ---------- Reading stats view ---------- */
+.stats-view.hidden,
+.bookshelf-container.hidden,
+#tags-nav.hidden {
+    display: none;
+}
+
 .stats-view {
     width: 100%;
     max-width: 760px;
